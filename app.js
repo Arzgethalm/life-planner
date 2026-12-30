@@ -121,6 +121,9 @@ const views = {
     const line = !gs.length ? 'Set your first goal and the climb begins from base camp.' : p >= 1 ? 'You reached the summit.' : away > 0 ? `${y} starts in ${away} day${away === 1 ? '' : 's'}. ${p > 0 ? 'You have a head start.' : 'You’re at base camp.'}` : gap >= .02 ? `${pct(gap)} ahead of your plan.` : gap <= -.02 ? `${pct(-gap)} behind your plan for today.` : 'Right on plan.';
     const hs = habits().filter(([, h]) => onDay(h, t)), todo = itemsOn(t), late = [], soon = [];
     for (const [id, k] of Object.entries(S.tasks)) if (!k.done && (!k.repeat || k.repeat === 'none') && k.date < t) late.push({ k: 'task', id, d: k.date, title: k.title, time: k.time || '', done: false, sub: S.goals[k.goal]?.title });
+    for (const [id, g] of Object.entries(S.goals)) for (const [mid, m] of milestones(g)) if (m.due && m.due < t && !m.doneOn) late.push({ k: 'ms', id, mid, d: m.due, title: m.title, time: '', done: false, sub: 'Milestone, ' + g.title });
+    for (const [id, p] of Object.entries(S.plans)) if (p.end < t && p.status !== 'done') late.push({ k: 'plan', id, d: p.end, title: p.title, time: '', done: false, sub: 'Roadmap finish' });
+    late.sort((a, b) => a.d < b.d ? -1 : 1);
     for (let i = 1; i <= 60 && soon.length < 6; i++) soon.push(...itemsOn(addD(t, i)).filter(x => !x.done && !(x.k === 'task' && (S.tasks[x.id].repeat === 'daily' || soon.some(o => o.k === 'task' && o.id === x.id)))));
     return `<section class="sky"><div class="pick">${gs.length ? `<select id="focus" aria-label="Goal shown on the mountain"><option value="">All goals</option>${gs.map(([id, g]) => `<option value="${esc(id)}" ${g === one ? 'selected' : ''}>${esc(g.title)}</option>`).join('')}</select>` : ''}${yearPick()}</div>
       <div class="say"><h1>${one ? esc(one.title) : `${y} climb`}</h1>${gs.length ? `<div class="big">${pct(p)}</div>` : ''}<p>${line}</p>${gs.length ? '' : btn('Set a goal', 'new', 'pri', { k: 'goal' })}</div>
