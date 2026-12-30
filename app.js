@@ -257,6 +257,7 @@ function render(force) {
   if (!force && (pressing || editing())) { waiting = true; return; }
   waiting = false;
   if (!Store.ready()) return;
+  if (draft) flush();
   const a = document.activeElement, sel = a && main.contains(a) ? (a.id ? '#' + CSS.escape(a.id) : a.dataset.act ? '[data-act="' + a.dataset.act + '"]' + ['id', 'mid', 'd', 'v', 'k', 'n'].filter(k => a.dataset[k]).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : '') : '';
   const top = $('#jlist')?.scrollTop;
   main.innerHTML = views[V.view]();
