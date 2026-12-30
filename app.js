@@ -82,6 +82,7 @@ function repeats(t, d) {
   const a = D(t.date), b = D(d), last = new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate();
   return b.getDate() === Math.min(a.getDate(), last);
 }
+const nextDay = t => { for (let d = today(), i = 0; i < 400; i++, d = addD(d, 1)) if (repeats(t, d)) return d; return t.date; };
 const taskDone = (t, d) => t.repeat && t.repeat !== 'none' ? !!t.doneOn?.[d] : !!t.done;
 function itemsOn(d) {
   const o = [];
@@ -225,7 +226,7 @@ function detail(id, g) {
   return `<div class="det">${g.why ? `<p style="margin-bottom:14px;max-width:65ch"><b>Why it matters.</b> ${esc(g.why)}</p>` : ''}<div class="cols">
     <div><h3>Milestones</h3><ul class="list">${milestones(g).map(([mid, m]) => item({ k: 'ms', id, mid, d: m.due || '', title: m.title, done: !!m.doneOn, sub: m.due ? 'Due ' + short(m.due) : 'No date' })).join('')}</ul>${btn('Add milestone', 'new', '', { k: 'ms', id })}</div>
     <div>${isNum(g) ? `<h3>Progress log</h3><ul class="list">${cs.slice(0, 8).map(([cid, c]) => `<li><button class="t" data-act="edit" data-k="checkin" data-id="${esc(id)}" data-mid="${esc(cid)}"><b>${num(c.value)} ${esc(g.unit || '')}</b><small>${short(c.date)}${c.note ? ', ' + esc(c.note) : ''}</small></button></li>`).join('')}</ul>${btn('Log progress', 'new', '', { k: 'checkin', id })}` : `<h3>How progress counts</h3><p class="soft">Each milestone you finish moves you one step up.</p>`}</div>
-    <div><h3>Linked habits and tasks</h3><ul class="list">${hs.map(([hid, h]) => `<li><span class="t">${esc(h.title)}<small>${streak(hid)} in a row</small></span></li>`).join('')}${linked.slice(0, 6).map(([tid, t]) => item({ k: 'task', id: tid, d: t.repeat && t.repeat !== 'none' ? today() : t.date, title: t.title, time: '', done: taskDone(t, today()), sub: short(t.date) })).join('')}</ul>${btn('Add task', 'new', '', { k: 'task', goal: id })}</div></div>
+    <div><h3>Linked habits and tasks</h3><ul class="list">${hs.map(([hid, h]) => `<li><span class="t">${esc(h.title)}<small>${streak(hid)} in a row</small></span></li>`).join('')}${linked.slice(0, 6).map(([tid, t]) => item({ k: 'task', id: tid, d: t.repeat && t.repeat !== 'none' ? nextDay(t) : t.date, title: t.title, time: '', done: taskDone(t, nextDay(t)), sub: short(t.date) })).join('')}</ul>${btn('Add task', 'new', '', { k: 'task', goal: id })}</div></div>
     <div class="chips">${btn('Edit goal', 'edit', '', { k: 'goal', id })}</div></div>`;
 }
 
