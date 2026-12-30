@@ -45,6 +45,7 @@ function at(g, d) { // share of the goal done by the end of day d
   const m = milestones(g); return m.length ? m.filter(([, x]) => x.doneOn && x.doneOn <= d).length / m.length : 0;
 }
 const now = g => at(g, '9999');
+const done = (g, d) => d < `${g.year}-01-01` ? 0 : at(g, d); // a head start counts in the first period
 function plan(g, d) { // share planned by the end of day d
   const y = +g.year, a = `${y}-01-01`, z = `${y}-12-31`;
   if (d < a) return 0; if (d >= z) return 1;
@@ -135,13 +136,13 @@ const views = {
 
   goals() {
     const y = year(), gs = goalsOf(y), a = anchor(), [s, e] = range(V.unit, a), before = addD(s, -1), t = today();
-    const got = g => at(g, e) - at(g, before), want = g => plan(g, e) - plan(g, before);
+    const got = g => done(g, e) - done(g, before), want = g => plan(g, e) - plan(g, before);
     return wrap(head('Goals', gs.length ? 'What you planned for each period, and what you did.' : '', yearPick() + btn('New goal', 'new', 'pri', { k: 'goal' })) +
       (gs.length ? `<div class="head">${seg('unit', V.unit, { week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' }, 'Period')}
         <div class="row">${V.unit === 'year' ? '' : btn('‹', 'shift', 'ic', { n: -1 }).replace('>‹', ' aria-label="Previous period">‹')}<h2 style="min-width:9.5em;text-align:center">${periodName(V.unit, a)}</h2>${V.unit === 'year' ? '' : btn('›', 'shift', 'ic', { n: 1 }).replace('>›', ' aria-label="Next period">›')}</div>
         <p class="key"><span><i></i>Done</span><span><b></b>Planned</span></p></div>
       ${gs.map(([id, g]) => {
-        const ps = parts(V.unit, a).map(([x, z, l]) => [at(g, z) - at(g, addD(x, -1)), plan(g, z) - plan(g, addD(x, -1)), l, t >= x && t <= z]), top = Math.max(.0001, ...ps.flatMap(q => [q[0], q[1]]));
+        const ps = parts(V.unit, a).map(([x, z, l]) => [done(g, z) - done(g, addD(x, -1)), plan(g, z) - plan(g, addD(x, -1)), l, t >= x && t <= z]), top = Math.max(.0001, ...ps.flatMap(q => [q[0], q[1]]));
         return `<article class="goal"><div class="top"><div><h2>${esc(g.title)}</h2><small>${esc(g.area || 'General')}. ${status(g)}</small><p style="margin-top:6px"><span class="num">${amount(g, got(g))}</span> <span class="soft">of ${amount(g, want(g))} planned</span></p></div>
           <div class="subs" role="img" aria-label="${esc(ps.map(q => `${q[2]}: ${amount(g, q[0])} of ${amount(g, q[1])}`).join('; '))}">${ps.map(q => `<div class="${q[3] ? 'now' : ''}"><div class="c"><i style="height:${clamp(q[0] / top) * 92}%"></i>${q[1] > 0 ? `<b style="bottom:calc(${clamp(q[1] / top) * 92}% - 1px)"></b>` : ''}</div>${q[2]}</div>`).join('')}</div>
           <button class="b ic" data-act="open" data-id="${esc(id)}" aria-expanded="${V.open === id}" aria-label="Details for ${esc(g.title)}">${V.open === id ? '−' : '+'}</button></div>${V.open === id ? detail(id, g) : ''}</article>`;
@@ -242,7 +243,7 @@ function facts(j) {
   const u = j.kind; if (u === 'day') { const h = habits().filter(([, x]) => onDay(x, j.date)); return [`${h.filter(([id]) => ticked(id, j.date)).length} of ${h.length} habits done`, `${itemsOn(j.date).filter(x => x.done).length} of ${itemsOn(j.date).length} calendar items done`]; }
   if (!KINDS[u]?.u) return [];
   const [a, b] = range(u, j.date), hs = habits().map(([id]) => rate(id, a, b)).filter(x => x != null), gs = goalsOf(D(j.date).getFullYear());
-  return [`Period: ${periodName(u, j.date)}`, ...(hs.length ? [`Habits kept: ${pct(mean(hs, x => x))}`] : []), ...gs.map(([, g]) => `${g.title}: ${amount(g, at(g, b) - at(g, addD(a, -1)))} of ${amount(g, plan(g, b) - plan(g, addD(a, -1)))} planned`)];
+  return [`Period: ${periodName(u, j.date)}`, ...(hs.length ? [`Habits kept: ${pct(mean(hs, x => x))}`] : []), ...gs.map(([, g]) => `${g.title}: ${amount(g, done(g, b) - done(g, addD(a, -1)))} of ${amount(g, plan(g, b) - plan(g, addD(a, -1)))} planned`)];
 }
 
 /* ---------- drawing the page ---------- */
